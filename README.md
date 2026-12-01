@@ -6,9 +6,9 @@
 
 The Tactile Internet is an emerging communication paradigm that enables real-time interaction between humans and remote machines through ultra-low-latency and highly reliable networks.
 
-This project investigates the performance of a simplified Tactile Internet communication model for remote robotic control and telesurgery. A discrete-time queueing simulator is developed to evaluate packet transmission performance under different traffic arrival patterns.
+This project investigates the performance of a simplified Tactile Internet communication model for remote robotic control and telesurgery. A discrete-time queueing simulator is developed to evaluate packet transmission performance under different traffic arrival patterns and system configurations.
 
-The study focuses on the impact of random and periodic packet arrivals on network performance, using an analytical queueing model as a theoretical reference.
+The study investigates random and periodic packet arrivals, analytical queueing model comparison, and sensitivity analysis of important queue parameters.
 
 ## 2. Research Objectives
 
@@ -18,25 +18,30 @@ The main objectives are to:
 - Investigate packet transmission under random and periodic traffic patterns.
 - Evaluate packet loss, mean packet delay, and tail latency.
 - Compare simulation results with an analytical queueing model.
-- Examine the implications of traffic characteristics for latency-sensitive Tactile Internet applications.
+- Investigate the impact of arrival probability and buffer capacity on queue performance.
+- Examine the implications of traffic characteristics and queue configuration for latency-sensitive Tactile Internet applications.
 
 ## 3. System Model
 
 The project models a single edge router with a finite-capacity FIFO (First-In, First-Out) queue.
 
-The simulated communication process includes:
+The simulator processes events in the following order during each time slot:
 
-1. Packets arrive at the router.
-2. Packets enter the queue when buffer space is available.
-3. The router attempts to serve queued packets.
-4. Packets are dropped when the buffer is full and a new packet arrives.
+1. The router attempts to serve a packet if the queue is non-empty.
+2. A new packet arrival is generated according to the selected traffic model.
+3. The arriving packet enters the queue if buffer space is available.
+4. The packet is dropped if the buffer is full.
 
 Two traffic patterns are investigated:
 
 - **Random traffic:** Packet arrivals follow a Bernoulli arrival process.
 - **Periodic traffic:** Packet arrivals are generated using a deterministic phase-accumulator mechanism.
 
+The simulator also supports sensitivity experiments that vary arrival probability and buffer capacity while keeping other parameters constant.
+
 ## 4. Simulation Configuration
+
+The baseline simulation configuration is:
 
 | Parameter | Value |
 |---|---:|
@@ -48,7 +53,11 @@ Two traffic patterns are investigated:
 | Number of simulation runs | 5 |
 | Traffic patterns | Random and periodic |
 
-The experiments use five different random seeds to examine performance across repeated simulation runs.
+Five different random seeds are used to examine performance across repeated simulation runs.
+
+For the arrival-probability sensitivity experiment, arrival probability is varied from 0.1 to 0.5 while buffer capacity and service probability remain fixed.
+
+For the buffer-capacity sensitivity experiment, buffer capacity is varied from 5 to 30 packets while arrival and service probabilities remain fixed.
 
 ## 5. Performance Evaluation
 
@@ -59,6 +68,8 @@ The following performance metrics are evaluated:
 - **P99.9 delay:** 99.9th-percentile delay calculated separately for each simulation run.
 
 The reported average P99.9 delay is the arithmetic average of the five individual run-level percentiles, not a percentile calculated from pooled packet data.
+
+Packets remaining in the queue at the end of a simulation run are reported separately and excluded from delivered-packet delay statistics.
 
 ## 6. Experimental Results
 
@@ -112,7 +123,88 @@ The analytical results differ from the discrete-time random traffic simulation r
 
 The analytical model is compared with random traffic because its arrival assumptions correspond to the Bernoulli traffic model, rather than the deterministic periodic traffic model.
 
-## 8. Project Structure
+Therefore, the comparison should not be interpreted as exact mathematical equivalence or validation of identical model assumptions.
+
+## 8. Sensitivity Analysis
+
+Sensitivity analysis investigates how changes in arrival probability and buffer capacity influence queue performance.
+
+Each parameter setting is evaluated using five random seeds, with 2,000,000 simulation slots per run.
+
+### 8.1 Arrival Probability Sensitivity
+
+Arrival probability is varied from 0.1 to 0.5 while service probability is fixed at 0.5 and buffer capacity at 15 packets.
+
+| Arrival Probability | Packet Loss (%) | Mean Delay (ms) | Average Per-Run P99.9 Delay (ms) |
+|---:|---:|---:|---:|
+| 0.1 | 0.00000 | 0.2254 | 1.22 |
+| 0.2 | 0.00000 | 0.2670 | 1.52 |
+| 0.3 | 0.00004 | 0.3512 | 2.12 |
+| 0.4 | 0.05518 | 0.5972 | 3.44 |
+| 0.5 | 3.26764 | 1.6004 | 4.52 |
+
+The results show that increasing arrival probability leads to higher mean delay, tail delay, and packet loss.
+
+When arrival probability approaches the service probability, the queue becomes more heavily occupied. At an arrival probability of 0.5, packet loss increases significantly because the finite buffer cannot accommodate all incoming packets.
+
+#### Arrival Probability Graphs
+
+**Mean Delay**
+
+![Arrival Probability vs Mean Delay](graphs/arrival_mean_delay.png)
+
+**Packet Loss**
+
+![Arrival Probability vs Packet Loss](graphs/arrival_packet_loss.png)
+
+**P99.9 Delay**
+
+![Arrival Probability vs P99.9 Delay](graphs/arrival_p99_9_delay.png)
+
+### 8.2 Buffer Capacity Sensitivity
+
+Buffer capacity is varied across 5, 10, 15, 20, and 30 packets. Arrival probability is fixed at 0.4, and service probability is fixed at 0.5.
+
+| Buffer Capacity (Packets) | Packet Loss (%) | Mean Delay (ms) | Average Per-Run P99.9 Delay (ms) |
+|---:|---:|---:|---:|
+| 5 | 2.9757 | 0.4486 | 2.00 |
+| 10 | 0.3773 | 0.5668 | 2.80 |
+| 15 | 0.0552 | 0.5972 | 3.44 |
+| 20 | 0.0081 | 0.6042 | 3.80 |
+| 30 | 0.00042 | 0.6056 | 3.98 |
+
+Increasing buffer capacity significantly reduces packet loss because more incoming packets can be temporarily stored.
+
+However, larger buffers also allow more packets to wait in the queue, potentially increasing mean and tail delay.
+
+These results demonstrate an important trade-off between packet delivery performance and latency in time-sensitive applications.
+
+#### Buffer Capacity Graphs
+
+**Mean Delay**
+
+![Buffer Capacity vs Mean Delay](graphs/buffer_mean_delay.png)
+
+**Packet Loss**
+
+![Buffer Capacity vs Packet Loss](graphs/buffer_packet_loss.png)
+
+**P99.9 Delay**
+
+![Buffer Capacity vs P99.9 Delay](graphs/buffer_p99_9_delay.png)
+
+### 8.3 Overall Sensitivity Findings
+
+The sensitivity analysis highlights two important observations:
+
+1. Increasing packet arrival probability increases queueing delay and packet loss, particularly as traffic intensity approaches the service probability.
+2. Increasing buffer capacity reduces packet loss but can increase packet waiting time and tail delay.
+
+These findings demonstrate that queue configuration requires a balance between latency and packet delivery performance.
+
+The results are based on a simplified single-router simulation and do not represent complete end-to-end robotic control or telesurgery performance.
+
+## 9. Project Structure
 
 ```text
 ECE514-Tactile-Internet/
@@ -124,27 +216,43 @@ ECE514-Tactile-Internet/
 │
 ├── simulation/
 │   ├── queue_simulator.py
-│   └── traffic_comparison.py
+│   ├── traffic_comparison.py
+│   ├── arrival_sensitivity.py
+│   └── buffer_sensitivity.py
 │
 ├── results/
 │   ├── simulation_results.csv
 │   ├── traffic_comparison.csv
-│   └── analytical_simulation_comparison.csv
+│   ├── analytical_simulation_comparison.csv
+│   ├── arrival_sensitivity.csv
+│   └── buffer_sensitivity.csv
 │
 ├── graphs/
-│   ├── mean_delay_comparison.png
 │   ├── mean_delay_comparison.py
-│   ├── p99_9_delay_comparison.png
+│   ├── mean_delay_comparison.png
 │   ├── p99_9_delay_comparison.py
+│   ├── p99_9_delay_comparison.png
+│   ├── packet_loss_comparison.py
 │   ├── packet_loss_comparison.png
-│   └── packet_loss_comparison.py
+│   ├── arrival_mean_delay.py
+│   ├── arrival_mean_delay.png
+│   ├── arrival_packet_loss.py
+│   ├── arrival_packet_loss.png
+│   ├── arrival_p99_9_delay.py
+│   ├── arrival_p99_9_delay.png
+│   ├── buffer_mean_delay.py
+│   ├── buffer_mean_delay.png
+│   ├── buffer_packet_loss.py
+│   ├── buffer_packet_loss.png
+│   ├── buffer_p99_9_delay.py
+│   └── buffer_p99_9_delay.png
 │
 ├── report/
 │
 └── README.md
 ```
 
-## 9. Running the Simulations
+## 10. Running the Simulations
 
 ### Requirements
 
@@ -175,9 +283,21 @@ python simulation/traffic_comparison.py
 python analytical_model/analytical_simulation_comparison.py
 ```
 
-The simulation results are saved in CSV format under the `results/` directory.
+### Run arrival-probability sensitivity analysis
 
-## 10. Limitations
+```bash
+python simulation/arrival_sensitivity.py
+```
+
+### Run buffer-capacity sensitivity analysis
+
+```bash
+python simulation/buffer_sensitivity.py
+```
+
+The simulation results are saved in CSV format under the `results/` directory. Graph-generation scripts are available in the `graphs/` directory.
+
+## 11. Limitations
 
 This project uses a simplified single-router queueing model. It does not currently represent the complete end-to-end communication path of a remote robotic control or telesurgery system.
 
@@ -191,7 +311,9 @@ The current model does not include:
 
 Therefore, the measured packet delays represent simulated router queueing delays, not complete end-to-end or round-trip telesurgery latency.
 
-## 11. Future Research Directions
+The analytical and simulation models also have different assumptions and event-processing behaviour. Their comparison is therefore illustrative rather than an exact validation of equivalent models.
+
+## 12. Future Research Directions
 
 Potential extensions include:
 
@@ -201,7 +323,7 @@ Potential extensions include:
 - Modelling end-to-end robotic control and haptic feedback.
 - Studying reliability and latency under more realistic network conditions.
 
-## 12. Team Members
+## 13. Team Members
 
 - **Aye Mya Mya**
 - **Yi-Ze Chen**
