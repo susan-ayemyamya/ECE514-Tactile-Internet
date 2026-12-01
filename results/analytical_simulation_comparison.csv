@@ -1,0 +1,5 @@
+metric,analytical_model,random_simulation,periodic_simulation
+Packet loss (%),0.72406815,0.04612697,0.00002500
+Mean delay (ms),0.89059763,0.59395934,0.36061774
+Mean packets,3.53659639,Not directly compared,Not directly compared
+Average per-run P99.9 delay (ms),Not calculated,3.42000000,2.14000000
