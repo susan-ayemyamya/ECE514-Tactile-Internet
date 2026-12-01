@@ -1,6 +1,6 @@
 # Tactile Internet for Remote Robotic Control and Telesurgery
 
-**ECE514 Project | Simulation and Performance Evaluation**
+**ECE514 Project | AI-Assisted Analysis of Emerging Internet/6G Applicatoins**
 
 ## 1. Project Overview
 
