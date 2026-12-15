@@ -1,6 +1,7 @@
 
 import random
 import csv
+import matplotlib.pyplot as plt
 from pathlib import Path
 from collections import deque
 from statistics import mean
@@ -20,6 +21,16 @@ RANDOM_SEEDS = [1, 2, 3, 4, 5]
 SERVICE_PROBABILITIES = [0.3, 0.4, 0.5, 0.6, 0.7]
 
 OUTPUT_FILE = Path(__file__).resolve().parent.parent / "results" / "service_sensitivity.csv"
+
+# ==========================================
+# GRAPH OUTPUT PATHS
+# ==========================================
+
+GRAPH_DIR = Path(__file__).resolve().parent.parent / "graphs"
+
+LOSS_GRAPH = GRAPH_DIR / "service_loss_vs_probability.png"
+DELAY_GRAPH = GRAPH_DIR / "service_delay_vs_probability.png"
+P99_GRAPH = GRAPH_DIR / "service_p99_vs_probability.png"
 
 
 # ==========================================
@@ -99,6 +110,82 @@ def run_simulation(service_probability, seed):
 
 
 # ==========================================
+# GENERATE SERVICE SENSITIVITY GRAPHS
+# ==========================================
+
+def generate_graphs(results):
+
+    GRAPH_DIR.mkdir(parents=True, exist_ok=True)
+
+    service_values = []
+    average_losses = []
+    average_delays = []
+    average_p99_delays = []
+
+    for probability in SERVICE_PROBABILITIES:
+
+        group = [
+            result for result in results
+            if result["service_probability"] == probability
+        ]
+
+        service_values.append(probability)
+
+        average_losses.append(
+            mean(r["packet_loss_percent"] for r in group)
+        )
+
+        average_delays.append(
+            mean(r["average_delay_ms"] for r in group)
+        )
+
+        average_p99_delays.append(
+            mean(r["p99_9_delay_ms"] for r in group)
+        )
+
+    # Graph 1: Packet loss
+    plt.figure(figsize=(8, 5))
+    plt.plot(service_values, average_losses, marker="o")
+    plt.xlabel("Service Probability")
+    plt.ylabel("Packet Loss (%)")
+    plt.title("Packet Loss versus Service Probability")
+    plt.xticks(SERVICE_PROBABILITIES)
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(LOSS_GRAPH, dpi=300)
+    plt.close()
+
+    # Graph 2: Mean queueing delay
+    plt.figure(figsize=(8, 5))
+    plt.plot(service_values, average_delays, marker="o")
+    plt.xlabel("Service Probability")
+    plt.ylabel("Mean Queueing Delay (ms)")
+    plt.title("Mean Queueing Delay versus Service Probability")
+    plt.xticks(SERVICE_PROBABILITIES)
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(DELAY_GRAPH, dpi=300)
+    plt.close()
+
+    # Graph 3: P99.9 queueing delay
+    plt.figure(figsize=(8, 5))
+    plt.plot(service_values, average_p99_delays, marker="o")
+    plt.xlabel("Service Probability")
+    plt.ylabel("P99.9 Queueing Delay (ms)")
+    plt.title("P99.9 Queueing Delay versus Service Probability")
+    plt.xticks(SERVICE_PROBABILITIES)
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(P99_GRAPH, dpi=300)
+    plt.close()
+
+    print("\nGraphs generated successfully:")
+    print(f"Packet loss graph: {LOSS_GRAPH}")
+    print(f"Mean delay graph: {DELAY_GRAPH}")
+    print(f"P99.9 delay graph: {P99_GRAPH}")
+
+
+# ==========================================
 # MAIN EXPERIMENT
 # ==========================================
 
@@ -168,6 +255,7 @@ def main():
     print("===================================")
 
     print(f"Results saved to: {OUTPUT_FILE}")
+    generate_graphs(results)
 
 
 if __name__ == "__main__":
